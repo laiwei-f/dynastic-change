@@ -1,0 +1,35 @@
+name: Render Remotion Video
+
+on:
+  workflow_dispatch: # 支持在网页端手动点击“Run workflow”触发
+  push:
+    branches: [ main ] # 每次修改代码提交时也自动渲染
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 拉取仓库代码
+        uses: actions/checkout@v4
+
+      - name: 🟢 配置 Node.js 环境
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 🀄 安装中文字体（关键：防止云端Linux渲染中文变方块）
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk
+
+      - name: 📦 安装 Remotion 依赖
+        run: npm install
+
+      - name: 🎬 云端渲染 MP4 视频
+        run: npx remotion render src/index.ts ChinaDynasties out/china-dynasties.mp4
+
+      - name: ☁️ 上传视频产物供下载
+        uses: actions/upload-artifact@v4
+        with:
+          name: china-dynasties-mp4
+          path: out/china-dynasties.mp4
