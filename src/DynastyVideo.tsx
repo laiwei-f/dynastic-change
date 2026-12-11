@@ -6,7 +6,9 @@ import {
   useCurrentFrame,
   useVideoConfig,
   Sequence,
+  staticFile,
 } from 'remotion';
+import { Audio } from '@remotion/media';
 
 interface Dynasty {
   name: string;
@@ -29,19 +31,16 @@ const DYNASTIES: Dynasty[] = [
   { name: '清', period: '1636 - 1912', tag: '最后一个封建王朝落幕', color: '#A78BFA', bg: '#2E1065', icon: '🐉' },
 ];
 
-// 单张朝代卡片组件
 const DynastyCard: React.FC<{ item: Dynasty; index: number }> = ({ item, index }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  // 弹性入场缩放
   const scale = spring({
     frame,
     fps,
     config: { damping: 12, stiffness: 180, mass: 0.8 },
   });
 
-  // 轻微左右交替倾斜，增加趣味感
   const rotate = interpolate(scale, [0, 1], [index % 2 === 0 ? -8 : 8, 0]);
 
   return (
@@ -50,8 +49,7 @@ const DynastyCard: React.FC<{ item: Dynasty; index: number }> = ({ item, index }
         backgroundColor: item.bg,
         justifyContent: 'center',
         alignItems: 'center',
-        fontFamily: '"PingFang SC", "Microsoft YaHei", sans-serif',
-        transition: 'background-color 0.2s',
+        fontFamily: '"Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif',
       }}
     >
       {/* 背景超大水印字 */}
@@ -79,7 +77,7 @@ const DynastyCard: React.FC<{ item: Dynasty; index: number }> = ({ item, index }
           borderRadius: 36,
           backgroundColor: 'rgba(255, 255, 255, 0.08)',
           border: `3px solid ${item.color}`,
-          boxShadow: `0 25px 60px rgba(0,0,0,0.6)`,
+          boxShadow: '0 25px 60px rgba(0,0,0,0.6)',
         }}
       >
         <div style={{ fontSize: 90, marginBottom: 10 }}>{item.icon}</div>
@@ -148,14 +146,12 @@ export const DynastyVideo: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  // 开场动画 (0 - 60帧，即前2秒)
   const introScale = spring({
     frame,
     fps,
     config: { damping: 14, stiffness: 120 },
   });
 
-  // 结尾动画 (366 - 450帧，最后约2.8秒)
   const outroFrame = Math.max(0, frame - 366);
   const outroOpacity = interpolate(outroFrame, [0, 20], [0, 1], { extrapolateRight: 'clamp' });
   const outroScale = spring({
@@ -164,8 +160,22 @@ export const DynastyVideo: React.FC = () => {
     config: { damping: 15, stiffness: 100 },
   });
 
+  // 背景鼓点最后 45 帧（1.5秒）平滑淡出
+  const bgmVolume = interpolate(frame, [0, 15, 405, 450], [0.1, 0.35, 0.35, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+
   return (
     <AbsoluteFill style={{ backgroundColor: '#09090B' }}>
+      {/* 🎵 音轨 1：全程古风鼓点铺底循环 */}
+      <Audio src={staticFile('drum-bgm.ogg')} volume={bgmVolume} loop />
+
+      {/* 🎵 音轨 2：开场大锣震响 (0 - 90帧) */}
+      <Sequence from={0} durationInFrames={90}>
+        <Audio src={staticFile('gong.ogg')} volume={0.85} />
+      </Sequence>
+
       {/* 第一幕：0 ~ 2秒 (0 - 60帧) 震撼开场 */}
       <Sequence from={0} durationInFrames={60}>
         <AbsoluteFill
@@ -173,15 +183,10 @@ export const DynastyVideo: React.FC = () => {
             background: 'radial-gradient(circle, #7F1D1D 0%, #09090B 100%)',
             justifyContent: 'center',
             alignItems: 'center',
-            fontFamily: '"PingFang SC", "Microsoft YaHei", sans-serif',
+            fontFamily: '"Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif',
           }}
         >
-          <div
-            style={{
-              transform: `scale(${introScale})`,
-              textAlign: 'center',
-            }}
-          >
+          <div style={{ transform: `scale(${introScale})`, textAlign: 'center' }}>
             <div style={{ fontSize: 42, color: '#FBBF24', letterSpacing: 12, fontWeight: 700 }}>
               ⚡ 15秒极速穿越 ⚡
             </div>
@@ -204,25 +209,28 @@ export const DynastyVideo: React.FC = () => {
         </AbsoluteFill>
       </Sequence>
 
-      {/* 第二幕：2 ~ 12.2秒 (60 - 366帧) 9个朝代快闪，每个朝代34帧（约1.13秒） */}
+      {/* 第二幕：2 ~ 12.2秒 (60 - 366帧) 9个朝代快闪 + 每次切换鼓点重击 */}
       {DYNASTIES.map((dynasty, index) => {
         const startFrame = 60 + index * 34;
         return (
           <Sequence key={dynasty.name} from={startFrame} durationInFrames={34}>
             <DynastyCard item={dynasty} index={index} />
+            {/* 🎵 音轨 3：每次朝代弹出时的清脆钹鼓卡点重音 */}
+            <Audio src={staticFile('drum-bgm.ogg')} volume={0.75} durationInFrames={12} />
           </Sequence>
         );
       })}
 
-      {/* 第三幕：12.2 ~ 15秒 (366 - 450帧) 霸气收尾 */}
+      {/* 第三幕：12.2 ~ 15秒 (366 - 450帧) 霸气收尾 + 终章锣声 */}
       <Sequence from={366} durationInFrames={84}>
+        <Audio src={staticFile('gong.ogg')} volume={0.9} />
         <AbsoluteFill
           style={{
             background: 'radial-gradient(circle, #B45309 0%, #18181B 100%)',
             justifyContent: 'center',
             alignItems: 'center',
             opacity: outroOpacity,
-            fontFamily: '"PingFang SC", "Microsoft YaHei", sans-serif',
+            fontFamily: '"Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif',
           }}
         >
           <div style={{ transform: `scale(${outroScale})`, textAlign: 'center' }}>
