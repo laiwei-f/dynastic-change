@@ -17,18 +17,44 @@ jobs:
         with:
           node-version: 20
 
-      - name: 🀄 安装中文字体与 FFmpeg
+      - name: 🀄 安装中文字体
         run: |
           sudo apt-get update
-          sudo apt-get install -y fonts-noto-cjk ffmpeg
+          sudo apt-get install -y fonts-noto-cjk
 
-      - name: 🥁 用 FFmpeg 合成无损大锣与战鼓节拍 (.wav)
+      - name: 🥁 用 Node.js 合成无损大锣与战鼓节拍 (.wav)
         run: |
           mkdir -p public
-          # 合成浑厚大锣声 gong.wav (泛音叠加 + 3秒长余音衰减)
-          ffmpeg -y -f lavfi -i "aevalsrc=(0.6*sin(2*PI*130*t)+0.4*sin(2*PI*195*t)+0.25*sin(2*PI*310*t))*exp(-1.5*t):s=44100:d=3" public/gong.wav
-          # 合成 15 秒古风战鼓节拍 drum-bgm.wav (每 0.5 秒一次低音大鼓 + 轻拍呼应)
-          ffmpeg -y -f lavfi -i "aevalsrc=0.8*sin(2*PI*(65+45*exp(-20*mod(t,0.5)))*t)*exp(-10*mod(t,0.5)):s=44100:d=15" public/drum-bgm.wav
+          node -e '
+            const fs = require("fs");
+            function makeWav(file, sec, fn) {
+              const sr = 44100, len = sr * sec;
+              const buf = Buffer.alloc(44 + len * 2);
+              buf.write("RIFF", 0); buf.writeUInt32LE(36 + len * 2, 4);
+              buf.write("WAVEfmt ", 8); buf.writeUInt32LE(16, 16);
+              buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
+              buf.writeUInt32LE(sr, 24); buf.writeUInt32LE(sr * 2, 28);
+              buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34);
+              buf.write("data", 36); buf.writeUInt32LE(len * 2, 40);
+              for (let i = 0; i < len; i++) {
+                const s = Math.max(-1, Math.min(1, fn(i / sr)));
+                buf.writeInt16LE(Math.floor(s * 32767), 44 + i * 2);
+              }
+              fs.writeFileSync(file, buf);
+            }
+            // 合成 3 秒浑厚大锣声 gong.wav
+            makeWav("public/gong.wav", 3, t =>
+              (0.55 * Math.sin(2 * Math.PI * 130 * t) +
+               0.35 * Math.sin(2 * Math.PI * 195 * t) +
+               0.2 * Math.sin(2 * Math.PI * 310 * t)) * Math.exp(-1.5 * t)
+            );
+            // 合成 15 秒古风战鼓节拍 drum-bgm.wav
+            makeWav("public/drum-bgm.wav", 15, t => {
+              const beat = t % 0.5;
+              const freq = 65 + 45 * Math.exp(-20 * beat);
+              return 0.8 * Math.sin(2 * Math.PI * freq * t) * Math.exp(-10 * beat);
+            });
+          '
 
       - name: 📦 安装 Remotion 依赖
         run: npm install
