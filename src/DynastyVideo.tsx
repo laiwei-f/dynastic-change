@@ -161,19 +161,19 @@ export const DynastyVideo: React.FC = () => {
   });
 
   // 背景鼓点最后 45 帧（1.5秒）平滑淡出
-  const bgmVolume = interpolate(frame, [0, 15, 405, 450], [0.1, 0.35, 0.35, 0], {
+  const bgmVolume = interpolate(frame, [0, 15, 405, 450], [0.15, 0.45, 0.45, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#09090B' }}>
-      {/* 🎵 音轨 1：全程古风鼓点铺底循环 */}
-      <Audio src={staticFile('drum-bgm.ogg')} volume={bgmVolume} loop />
+      {/* 🎵 音轨 1：全程战鼓节拍铺底循环 */}
+      <Audio src={staticFile('drum-bgm.wav')} volume={bgmVolume} loop />
 
       {/* 🎵 音轨 2：开场大锣震响 (0 - 90帧) */}
       <Sequence from={0} durationInFrames={90}>
-        <Audio src={staticFile('gong.ogg')} volume={0.85} />
+        <Audio src={staticFile('gong.wav')} volume={0.8} />
       </Sequence>
 
       {/* 第一幕：0 ~ 2秒 (0 - 60帧) 震撼开场 */}
@@ -215,15 +215,15 @@ export const DynastyVideo: React.FC = () => {
         return (
           <Sequence key={dynasty.name} from={startFrame} durationInFrames={34}>
             <DynastyCard item={dynasty} index={index} />
-            {/* 🎵 音轨 3：每次朝代弹出时的清脆钹鼓卡点重音 */}
-            <Audio src={staticFile('drum-bgm.ogg')} volume={0.75} durationInFrames={12} />
+            {/* 🎵 音轨 3：每次朝代弹出时的重鼓卡点 */}
+            <Audio src={staticFile('drum-bgm.wav')} volume={0.8} durationInFrames={12} />
           </Sequence>
         );
       })}
 
       {/* 第三幕：12.2 ~ 15秒 (366 - 450帧) 霸气收尾 + 终章锣声 */}
       <Sequence from={366} durationInFrames={84}>
-        <Audio src={staticFile('gong.ogg')} volume={0.9} />
+        <Audio src={staticFile('gong.wav')} volume={0.85} />
         <AbsoluteFill
           style={{
             background: 'radial-gradient(circle, #B45309 0%, #18181B 100%)',
