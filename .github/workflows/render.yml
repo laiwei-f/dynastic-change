@@ -20,13 +20,15 @@ jobs:
       - name: 🀄 安装中文字体与 FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y fonts-noto-cjk ffmpeg curl
+          sudo apt-get install -y fonts-noto-cjk ffmpeg
 
-      - name: 🥁 下载免费无版权中国锣鼓音频 (Wikimedia Commons)
+      - name: 🥁 用 FFmpeg 合成无损大锣与战鼓节拍 (.wav)
         run: |
           mkdir -p public
-          curl -L -A "Mozilla/5.0" "https://wikimedia.org" -o public/gong.ogg || ffmpeg -f lavfi -i anullsrc=r=44100:cl=stereo -t 5 public/gong.ogg
-          curl -L -A "Mozilla/5.0" "https://wikimedia.org" -o public/drum-bgm.ogg || ffmpeg -f lavfi -i anullsrc=r=44100:cl=stereo -t 15 public/drum-bgm.ogg
+          # 合成浑厚大锣声 gong.wav (泛音叠加 + 3秒长余音衰减)
+          ffmpeg -y -f lavfi -i "aevalsrc=(0.6*sin(2*PI*130*t)+0.4*sin(2*PI*195*t)+0.25*sin(2*PI*310*t))*exp(-1.5*t):s=44100:d=3" public/gong.wav
+          # 合成 15 秒古风战鼓节拍 drum-bgm.wav (每 0.5 秒一次低音大鼓 + 轻拍呼应)
+          ffmpeg -y -f lavfi -i "aevalsrc=0.8*sin(2*PI*(65+45*exp(-20*mod(t,0.5)))*t)*exp(-10*mod(t,0.5)):s=44100:d=15" public/drum-bgm.wav
 
       - name: 📦 安装 Remotion 依赖
         run: npm install
